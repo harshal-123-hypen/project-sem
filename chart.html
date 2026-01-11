@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Marks Dashboard - Data Visualizer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#f9fafb;color:#333}
+
+/* NAVBAR */
+.navbar{
+  height:70px;
+  width:100%;
+  background:#fff;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 30px;
+  border-bottom:1px solid #e5e7eb;
+  position:sticky;
+  top:0;
+  z-index:1000;
+}
+.navbar.shrink{height:55px;background:#f1f5f9}
+.logo{display:flex;align-items:center;font-weight:700;font-size:22px;color:#1e3a8a}
+.logo img{height:36px;margin-right:8px}
+.nav-links a{margin-left:20px;text-decoration:none;font-weight:500;color:#374151}
+.nav-links a:hover{color:#2563eb}
+
+/* HERO */
+.hero{
+  text-align:center;
+  padding:70px 20px;
+  background:linear-gradient(to right,#2563eb,#60a5fa);
+  color:white;
+  border-bottom-left-radius:40px;
+  border-bottom-right-radius:40px;
+}
+.hero h1{font-size:2.4rem;margin-bottom:10px}
+.hero p{font-size:1.1rem;opacity:0.9}
+
+/* DASHBOARD */
+.dashboard-container{max-width:1100px;margin:auto;padding:20px}
+.form-div{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:20px;
+  background:#fff;
+  padding:20px;
+  border-radius:14px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+input{
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #e5e7eb;
+  font-size:14px;
+  width:200px;
+}
+button{
+  padding:12px 18px;
+  border:none;
+  border-radius:8px;
+  background:linear-gradient(to right,#2563eb,#60a5fa);
+  color:white;
+  cursor:pointer;
+  font-weight:600;
+}
+button:hover{opacity:0.9}
+
+#search{
+  padding:10px;
+  width:320px;
+  margin:0 auto 20px;
+  display:block;
+  border-radius:8px;
+  border:1px solid #e5e7eb;
+}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:#fff;
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+th,td{padding:12px;text-align:center;font-size:15px}
+th{background:#2563eb;color:white}
+tbody tr:hover{background:#eff6ff}
+
+.marks-high{color:#10b981;font-weight:bold}
+.marks-mid{color:#f59e0b;font-weight:bold}
+.marks-low{color:#ef4444;font-weight:bold}
+
+#downloadBtn{
+  display:block;
+  margin:25px auto;
+  background:linear-gradient(to right,#10b981,#059669);
+}
+
+/* FOOTER */
+footer{
+  margin-top:50px;
+  background:#fff;
+  border-top:1px solid #e5e7eb;
+  text-align:center;
+  padding:18px;
+  font-size:13px;
+  color:#6b7280;
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .navbar{flex-direction:column;height:auto;padding:12px}
+  .nav-links{margin-top:5px}
+  .hero h1{font-size:1.8rem}
+  input,button,#search{width:100%}
+  table{display:block;overflow-x:auto}
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar" id="navbar">
+  <div class="logo">
+    <img src="images.jpg">
+    Data Visualizer
+  </div>
+  <div class="nav-links">
+    <a href="finalproject.html">Home</a>
+    <a href="semfeature.html">Features</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>Student Marks Dashboard</h1>
+  <p>Track and visualize student performance easily.</p>
+</section>
+
+<!-- DASHBOARD -->
+<div class="dashboard-container">
+
+  <div class="form-div">
+    <input type="text" id="name" placeholder="Student Name" oninput="validateName(this)">
+    <input type="number" id="marks" placeholder="Marks (0-100)" min="0" max="100">
+    <button onclick="addStudent()">Add Student</button>
+  </div>
+
+  <input type="text" id="search" placeholder="Search Name">
+
+  <table id="studentTable">
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Name</th>
+        <th>Marks</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button id="downloadBtn" onclick="downloadPDF()">Download PDF</button>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  © 2026 Data Visualizer
+</footer>
+
+<!-- LIBRARIES -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<script>
+let students=[],rollCounter=1;
+
+// Shrink navbar on scroll
+window.addEventListener("scroll",()=>{
+  document.getElementById("navbar")
+  .classList.toggle("shrink",window.scrollY>50);
+});
+
+// Remove numbers from name
+function validateName(input){
+  input.value=input.value.replace(/[0-9]/g,'');
+}
+
+// Add student
+function addStudent(){
+  const name=document.getElementById("name").value.trim();
+  const marks=Number(document.getElementById("marks").value);
+
+  if(!name || isNaN(marks)){alert("Fill all fields!");return;}
+  if(marks<0||marks>100){alert("Marks must be 0-100");return;}
+
+  students.push({roll:rollCounter++,name,marks});
+  document.getElementById("name").value="";
+  document.getElementById("marks").value="";
+  updateTable();
+}
+
+// Update table
+function updateTable(){
+  const tbody=document.querySelector("#studentTable tbody");
+  tbody.innerHTML="";
+
+  students.sort((a,b)=>b.marks-a.marks);
+  const filter=document.getElementById("search").value.toLowerCase();
+  const filtered=students.filter(s=>s.name.toLowerCase().includes(filter));
+
+  const max=Math.max(...students.map(s=>s.marks));
+  const min=Math.min(...students.map(s=>s.marks));
+
+  filtered.forEach(s=>{
+    let arrow="→",cls="marks-mid";
+    if(s.marks===max){arrow="↑";cls="marks-high";}
+    else if(s.marks===min){arrow="↓";cls="marks-low";}
+
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${s.roll}</td>
+                  <td>${s.name}</td>
+                  <td class="${cls}">${s.marks} ${arrow}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById("search").addEventListener("input",updateTable);
+
+// Download PDF
+async function downloadPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const table = document.getElementById("studentTable");
+
+  const canvas = await html2canvas(table,{scale:2});
+  const img = canvas.toDataURL("image/png");
+
+  const width = doc.internal.pageSize.getWidth()-40;
+  const height = canvas.height * width / canvas.width;
+
+  doc.addImage(img,"PNG",20,20,width,height);
+  doc.save("Student_Marks.pdf");
+}
+</script>
+
+</body>
+</html>
